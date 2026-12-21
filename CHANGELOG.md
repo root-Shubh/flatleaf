@@ -1,0 +1,8 @@
+# Changelog
+
+## [1.0.0]
+
+- Scan with the camera or import photos, with automatic page edges and manual corner adjustment.
+- Enhance, original, grey and black-and-white filters, brightness, contrast and rotate.
+- Multi-page PDFs saved to Downloads/Flatleaf, with open, share and delete.
+- Works fully offline with no permissions.
