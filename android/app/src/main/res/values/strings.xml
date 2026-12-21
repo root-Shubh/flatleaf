@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Flatleaf</string>
+    <string name="title_activity_main">Flatleaf</string>
+    <string name="package_name">com.rootshubh.flatleaf</string>
+    <string name="custom_url_scheme">com.rootshubh.flatleaf</string>
+</resources>
