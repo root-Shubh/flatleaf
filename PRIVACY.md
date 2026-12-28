@@ -8,4 +8,6 @@ analytics and no ads.
 - PDFs are saved to `Downloads/Flatleaf` on your device. They stay there if you uninstall the app.
 - Photos you import are chosen by you in Android's photo picker. The app cannot see the others.
 - The camera is your phone's own camera app. Flatleaf does not ask for camera permission.
+- A PDF you open for editing is read on your device only.
+- Your last drawn signature is kept in the app's private storage so you can place it again.
 - A file leaves the app only when you share or open it yourself.

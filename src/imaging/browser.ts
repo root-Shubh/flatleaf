@@ -44,11 +44,21 @@ export async function prepare(photo: Blob): Promise<{ source: Blob; quad: Quad }
   return { source, quad };
 }
 
+let decoded: { source: Blob; raster: Raster } | undefined;
+
+/** The pixels of a photo. The last one is kept, because the editor renders it again and again. */
+async function pixelsOf(source: Blob): Promise<Raster> {
+  if (decoded?.source !== source) {
+    const input = await drawn(source, SOURCE_SIDE);
+    const { width, height } = input.canvas;
+    decoded = { source, raster: input.context.getImageData(0, 0, width, height) };
+  }
+  return decoded.raster;
+}
+
 /** Produces the finished page: flattened, filtered and rotated. */
 export async function render(source: Blob, edits: Edits, maxSide: number) {
-  const input = await drawn(source, SOURCE_SIDE);
-  const raster: Raster = input.context.getImageData(0, 0, input.canvas.width, input.canvas.height);
-  const flat = warp(raster, edits.quad, maxSide);
+  const flat = warp(await pixelsOf(source), edits.quad, maxSide);
   applyFilter(flat, edits.filter, edits.brightness, edits.contrast);
   const page = rotate(flat, edits.turns);
   const output = canvasFor(page.width, page.height);
