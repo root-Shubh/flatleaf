@@ -70,6 +70,53 @@ function paperLight(image: Raster) {
   };
 }
 
+/** Flattened values at or above this are paper. */
+const WHITE = 232;
+
+/** The level that only the darkest 1% of pixels fall below, kept in a range that suits ink. */
+function blackPoint(image: Raster) {
+  const histogram = new Uint32Array(256);
+  const { data } = image;
+  for (let i = 0; i < data.length; i += 4) {
+    histogram[Math.round(luma(data[i]!, data[i + 1]!, data[i + 2]!))]!++;
+  }
+  let seen = 0;
+  let level = 0;
+  while (level < 255 && seen + histogram[level]! <= data.length / 400) seen += histogram[level++]!;
+  return Math.min(130, Math.max(25, level));
+}
+
+/** Unsharp mask on brightness, so edges of letters get crisp and faint paper grain is left alone. */
+function sharpen(image: Raster, amount = 0.8) {
+  const { data, width, height } = image;
+  const radius = Math.max(1, Math.round(Math.max(width, height) / 1400));
+  const gray = new Float32Array(width * height);
+  for (let i = 0; i < gray.length; i++) {
+    gray[i] = luma(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!);
+  }
+  const blur = (input: Float32Array, step: number, length: number, lines: number, gap: number) => {
+    const out = new Float32Array(input.length);
+    for (let line = 0; line < lines; line++) {
+      const start = line * gap;
+      const at = (i: number) => input[start + Math.min(length - 1, Math.max(0, i)) * step]!;
+      let sum = 0;
+      for (let i = -radius; i <= radius; i++) sum += at(i);
+      for (let i = 0; i < length; i++) {
+        out[start + i * step] = sum / (radius * 2 + 1);
+        sum += at(i + radius + 1) - at(i - radius);
+      }
+    }
+    return out;
+  };
+  const soft = blur(blur(gray, 1, width, height, width), width, height, width, 1);
+  for (let i = 0; i < gray.length; i++) {
+    const detail = gray[i]! - soft[i]!;
+    if (Math.abs(detail) < 4) continue;
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = data[i * 4 + c]! + detail * amount;
+  }
+}
+
+/** Removes shadows, deepens ink, whitens paper, lifts colour and sharpens. */
 function enhance(image: Raster) {
   const light = paperLight(image);
   const { data, width, height } = image;
@@ -77,12 +124,27 @@ function enhance(image: Raster) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       for (let c = 0; c < 3; c++) {
-        const flat = (data[i + c]! * 255) / Math.max(64, light(x, y, c));
-        // Darken ink slightly and let near-white paper become white.
-        data[i + c] = ((flat - 30) * 255) / 205;
+        data[i + c] = (data[i + c]! * 255) / Math.max(64, light(x, y, c));
       }
     }
   }
+  const black = blackPoint(image);
+  const tone = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) {
+    const t = Math.min(1, Math.max(0, (v - black) / (WHITE - black)));
+    tone[v] = 255 * t ** 1.3;
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    const r = tone[data[i]!]!;
+    const g = tone[data[i + 1]!]!;
+    const b = tone[data[i + 2]!]!;
+    // Stamps, signatures and highlighter keep their colour.
+    const grey = luma(r, g, b);
+    data[i] = grey + (r - grey) * 1.25;
+    data[i + 1] = grey + (g - grey) * 1.25;
+    data[i + 2] = grey + (b - grey) * 1.25;
+  }
+  sharpen(image);
 }
 
 function grayscale(image: Raster) {

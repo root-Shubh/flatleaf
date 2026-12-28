@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Clearer scans: the Enhance and Grey filters now deepen faint ink, whiten paper, keep colours and sharpen text.
+
 ## [1.0.0]
 
 - Scan with the camera or import photos, with automatic page edges and manual corner adjustment.
