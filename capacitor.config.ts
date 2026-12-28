@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   // Logging would copy document names into the device log.
   loggingBehavior: "none",
   android: { allowMixedContent: false },
-  plugins: { SystemBars: { style: "LIGHT" } },
+  plugins: { SystemBars: { style: "DARK" } },
 };
 
 export default config;

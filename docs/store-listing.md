@@ -11,6 +11,7 @@ Turn paper into a neat PDF in seconds, without sending it anywhere.
 - Photograph a page or import photos you already have
 - Page edges are found for you, and you can adjust the corners
 - Enhance removes shadows; grey and black-and-white filters for documents
+- Edit PDFs: add pages, text, your signature and highlights
 - Brightness, contrast and rotate
 - Many pages in one PDF, in A4, Letter or the page's own shape
 - Saved to Downloads/Flatleaf, ready to open or share
