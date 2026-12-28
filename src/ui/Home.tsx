@@ -9,11 +9,23 @@ interface Props {
   onScan(): void;
   onImport(): void;
   onResume(): void;
+  onEdit(file: SavedPdf): void;
+  onOpenFile(file: File): void;
   onChanged(): void;
   onError(error: unknown): void;
 }
 
-export function Home({ files, draft, onScan, onImport, onResume, onChanged, onError }: Props) {
+export function Home({
+  files,
+  draft,
+  onScan,
+  onImport,
+  onResume,
+  onEdit,
+  onOpenFile,
+  onChanged,
+  onError,
+}: Props) {
   const run = (action: Promise<void>) => void action.catch(onError);
   const remove = (file: SavedPdf) => {
     if (window.confirm(`Delete ${file.name} from this device?`)) {
@@ -65,6 +77,13 @@ export function Home({ files, draft, onScan, onImport, onResume, onChanged, onEr
                   </button>
                   <button
                     className="round"
+                    onClick={() => onEdit(file)}
+                    aria-label={`Edit ${file.name}`}
+                  >
+                    <Icon name="edit" />
+                  </button>
+                  <button
+                    className="round"
                     onClick={() => run(sharePdf(file))}
                     aria-label={`Share ${file.name}`}
                   >
@@ -84,6 +103,18 @@ export function Home({ files, draft, onScan, onImport, onResume, onChanged, onEr
         )}
       </div>
       <footer>
+        <label className="open">
+          <Icon name="edit" /> Edit a PDF
+          <input
+            type="file"
+            accept="application/pdf"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onOpenFile(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
         <button onClick={onImport} aria-label="Import photos">
           <Icon name="image" /> Import
         </button>

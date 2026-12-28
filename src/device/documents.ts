@@ -12,6 +12,7 @@ export interface SavedPdf {
 interface DocumentsPlugin {
   saveToDownloads(options: { path: string; name: string }): Promise<SavedPdf>;
   list(): Promise<{ files: SavedPdf[] }>;
+  read(options: { uri: string }): Promise<{ path: string }>;
   open(options: { uri: string }): Promise<void>;
   share(options: { uri: string; name: string }): Promise<void>;
   remove(options: { uri: string }): Promise<void>;
@@ -64,6 +65,14 @@ export async function savePdf(
 export async function listPdfs(): Promise<SavedPdf[]> {
   if (!Capacitor.isNativePlatform()) return [];
   return (await native.list()).files;
+}
+
+/** The contents of a saved PDF, so that it can be edited. */
+export async function readPdf(file: SavedPdf): Promise<Uint8Array> {
+  const { path } = await native.read({ uri: file.uri });
+  const response = await fetch(Capacitor.convertFileSrc(path));
+  if (!response.ok) throw new Error("The file could not be read.");
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export const openPdf = (file: SavedPdf) => native.open({ uri: file.uri });

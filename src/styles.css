@@ -487,6 +487,44 @@ footer.toolbar {
   touch-action: none;
 }
 
+.panel .file {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  font-weight: 550;
+}
+.panel .file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+label.open {
+  position: relative;
+  justify-content: center;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  gap: 8px;
+}
+label.open input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+
+footer > button,
+footer > label.open {
+  min-height: 52px;
+  font-weight: 550;
+}
+
 /* Forms */
 label {
   display: flex;
