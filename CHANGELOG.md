@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Clearer scans: the Enhance and Grey filters now deepen faint ink, whiten paper, keep colours and sharpen text.
+- New look: a compact dark design that replaces the cartoon style, and quicker filter previews.
 
 ## [1.0.0]
 
