@@ -1,5 +1,5 @@
 import { openPdf, removePdf, sharePdf, type SavedPdf } from "../device/documents";
-import { Logo, Mascot } from "./Art";
+import { Logo } from "./Art";
 import { fileSize } from "./format";
 import { Icon } from "./Icon";
 
@@ -9,17 +9,23 @@ interface Props {
   onScan(): void;
   onImport(): void;
   onResume(): void;
+  onEdit(file: SavedPdf): void;
+  onOpenFile(file: File): void;
   onChanged(): void;
   onError(error: unknown): void;
 }
 
-const STEPS = [
-  ["camera", "Snap", "Photograph the page"],
-  ["expand", "Tidy", "Edges and shadows fixed"],
-  ["pdf", "Save", "A PDF on your phone"],
-] as const;
-
-export function Home({ files, draft, onScan, onImport, onResume, onChanged, onError }: Props) {
+export function Home({
+  files,
+  draft,
+  onScan,
+  onImport,
+  onResume,
+  onEdit,
+  onOpenFile,
+  onChanged,
+  onError,
+}: Props) {
   const run = (action: Promise<void>) => void action.catch(onError);
   const remove = (file: SavedPdf) => {
     if (window.confirm(`Delete ${file.name} from this device?`)) {
@@ -31,16 +37,9 @@ export function Home({ files, draft, onScan, onImport, onResume, onChanged, onEr
       <header>
         <Logo />
         <h1>Flatleaf</h1>
-        <span className="pill">100% offline</span>
+        <span className="pill">Offline</span>
       </header>
       <div className="scroll">
-        <div className="hero">
-          <div>
-            <h2>Scan it. Done!</h2>
-            <p>Crisp PDFs in seconds. Nothing ever leaves your phone.</p>
-          </div>
-          <Mascot />
-        </div>
         {draft > 0 && (
           <button
             className="resume"
@@ -57,36 +56,31 @@ export function Home({ files, draft, onScan, onImport, onResume, onChanged, onEr
           </button>
         )}
         {files.length === 0 ? (
-          <>
-            <ol className="steps">
-              {STEPS.map(([icon, title, text]) => (
-                <li key={title}>
-                  <span className="tile">
-                    <Icon name={icon} />
-                  </span>
-                  <strong>{title}</strong>
-                  <small>{text}</small>
-                </li>
-              ))}
-            </ol>
-            <p className="tip">Tip: a darker table and good light give the best results.</p>
-          </>
+          <div className="empty">
+            <p>No documents yet.</p>
+            <p>Scan a page or import photos.</p>
+          </div>
         ) : (
           <section aria-label="Saved PDFs">
-            <h3>Your PDFs</h3>
+            <h3>Documents · {files.length}</h3>
             <ul className="files">
               {files.map((file) => (
                 <li key={file.uri}>
                   <button className="name" onClick={() => run(openPdf(file))}>
-                    <span className="tile">
-                      <Icon name="pdf" />
-                    </span>
+                    <Icon name="pdf" />
                     <span>
                       <strong>{file.name.replace(/\.pdf$/i, "")}</strong>
                       <small>
                         {new Date(file.modified).toLocaleDateString()} · {fileSize(file.size)}
                       </small>
                     </span>
+                  </button>
+                  <button
+                    className="round"
+                    onClick={() => onEdit(file)}
+                    aria-label={`Edit ${file.name}`}
+                  >
+                    <Icon name="edit" />
                   </button>
                   <button
                     className="round"
@@ -109,6 +103,18 @@ export function Home({ files, draft, onScan, onImport, onResume, onChanged, onEr
         )}
       </div>
       <footer>
+        <label className="open">
+          <Icon name="edit" /> Edit a PDF
+          <input
+            type="file"
+            accept="application/pdf"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onOpenFile(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
         <button onClick={onImport} aria-label="Import photos">
           <Icon name="image" /> Import
         </button>
