@@ -104,6 +104,14 @@ describe("filters", () => {
     expect(at(out, 100, 50)).toBeLessThan(60);
   });
 
+  it("enhance darkens faint ink and sharpens its edge", () => {
+    const faint = raster(200, 100, (_, y) => (y >= 45 && y < 55 ? 170 : 225));
+    const out = applyFilter(faint, "auto");
+    expect(at(out, 100, 50)).toBeLessThan(150);
+    expect(at(out, 100, 45)).toBeLessThan(at(out, 100, 50));
+    expect(at(out, 100, 20)).toBe(255);
+  });
+
   it("black and white produces only the two values", () => {
     const out = applyFilter(shaded(), "bw");
     expect(new Set(out.data)).toEqual(new Set([0, 255]));

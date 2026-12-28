@@ -1,10 +1,11 @@
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { isCancel, onRestoredPhotos, pickPhotos, takePhoto } from "./device/camera";
-import { listPdfs, type SavedPdf } from "./device/documents";
+import { listPdfs, readPdf, type SavedPdf } from "./device/documents";
 import { prepare, render } from "./imaging/browser";
 import { defaultEdits, type Edits } from "./imaging/types";
+import { pdfFromDraft, pdfFromPhotos } from "./pdf/fromPhotos";
 import { clearDraft, loadDraft, move, removePage, savePage, type DraftPage } from "./store/draft";
 import { Editor } from "./ui/Editor";
 import { Export } from "./ui/Export";
@@ -12,7 +13,19 @@ import { Home } from "./ui/Home";
 import { Pages } from "./ui/Pages";
 
 type Screen =
-  { name: "home" } | { name: "pages" } | { name: "edit"; id: string } | { name: "export" };
+  | { name: "home" }
+  | { name: "pages" }
+  | { name: "edit"; id: string }
+  | { name: "export" }
+  | { name: "pdf"; title: string; bytes: Uint8Array };
+
+// The PDF libraries are large, so they are loaded the first time a PDF is edited.
+const PdfEditor = lazy(() => import("./ui/PdfEditor").then((m) => ({ default: m.PdfEditor })));
+
+const ignoreCancel = (problem: unknown) => {
+  if (isCancel(problem)) return null;
+  throw problem;
+};
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "home" });
@@ -21,6 +34,7 @@ export function App() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const current = useRef<DraftPage[]>([]);
+  const unsaved = useRef(false);
 
   const update = useCallback((next: DraftPage[]) => {
     current.current = next;
@@ -80,6 +94,13 @@ export function App() {
   const back = useCallback(() => {
     setError("");
     if (screen.name === "home") return false;
+    if (screen.name === "pdf") {
+      if (unsaved.current && !window.confirm("Leave without saving your changes?")) return true;
+      unsaved.current = false;
+      setScreen({ name: "home" });
+      refresh();
+      return true;
+    }
     setScreen((s): Screen => (s.name === "pages" ? { name: "home" } : { name: "pages" }));
     if (screen.name === "pages") refresh();
     return true;
@@ -151,6 +172,25 @@ export function App() {
     }
   };
 
+  const openEditor = async (title: string, read: () => Promise<Uint8Array>) => {
+    setError("");
+    setBusy("Opening…");
+    try {
+      const bytes = await read();
+      unsaved.current = false;
+      setScreen({ name: "pdf", title, bytes });
+    } catch (problem) {
+      fail(problem);
+    }
+    setBusy("");
+  };
+
+  const sources = {
+    camera: () => takePhoto().then(pdfFromPhotos, ignoreCancel),
+    photos: () => pickPhotos().then(pdfFromPhotos, ignoreCancel),
+    scan: pages.length ? () => pdfFromDraft(current.current) : undefined,
+  };
+
   const editing = screen.name === "edit" ? pages.find((p) => p.id === screen.id) : undefined;
 
   return (
@@ -160,7 +200,24 @@ export function App() {
           {error}
         </p>
       )}
-      {screen.name === "pages" ? (
+      {screen.name === "pdf" ? (
+        <Suspense
+          fallback={
+            <div className="busy" role="status">
+              Opening…
+            </div>
+          }
+        >
+          <PdfEditor
+            name={screen.title}
+            bytes={screen.bytes}
+            sources={sources}
+            onBack={back}
+            onDirty={(dirty) => (unsaved.current = dirty)}
+            onError={fail}
+          />
+        </Suspense>
+      ) : screen.name === "pages" ? (
         <Pages
           pages={pages}
           onBack={back}
@@ -190,6 +247,10 @@ export function App() {
           onScan={() => capture(takePhoto)}
           onImport={() => capture(pickPhotos)}
           onResume={() => setScreen({ name: "pages" })}
+          onEdit={(file) => openEditor(file.name, () => readPdf(file))}
+          onOpenFile={(file) =>
+            openEditor(file.name, async () => new Uint8Array(await file.arrayBuffer()))
+          }
           onChanged={refresh}
           onError={fail}
         />
