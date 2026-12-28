@@ -116,6 +116,27 @@ public class DocumentsPlugin extends Plugin {
         return file;
     }
 
+    /** Copies a saved PDF into the cache, where the app's own page can load it. */
+    @PluginMethod
+    public void read(PluginCall call) {
+        Uri source = Uri.parse(call.getString("uri", ""));
+        File copy = new File(getContext().getCacheDir(), "open.pdf");
+        try (InputStream in = resolver().openInputStream(source);
+                OutputStream out = new FileOutputStream(copy)) {
+            if (in == null) throw new IOException("No input stream");
+            byte[] buffer = new byte[65536];
+            for (int count = in.read(buffer); count > 0; count = in.read(buffer)) {
+                out.write(buffer, 0, count);
+            }
+        } catch (IOException | RuntimeException error) {
+            call.reject("The file could not be read.");
+            return;
+        }
+        JSObject result = new JSObject();
+        result.put("path", Uri.fromFile(copy).toString());
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void open(PluginCall call) {
         Uri uri = Uri.parse(call.getString("uri", ""));

@@ -3,7 +3,6 @@ import { openPdf, savePdf, sharePdf, type SavedPdf } from "../device/documents";
 import { render, SOURCE_SIDE } from "../imaging/browser";
 import { buildPdf, pdfFileName, type PageImage, type PageSize } from "../pdf/pdf";
 import type { DraftPage } from "../store/draft";
-import { Mascot } from "./Art";
 import { defaultName, fileSize } from "./format";
 import { Icon } from "./Icon";
 
@@ -55,10 +54,10 @@ export function Export({ pages, onBack, onFinish, onError }: Props) {
     const file = saved.file;
     return (
       <main className="done">
-        <div className="celebrate">
-          <Mascot />
+        <div className="check">
+          <Icon name="check" />
         </div>
-        <h1>PDF saved!</h1>
+        <h1>PDF saved</h1>
         <p>
           <strong>{saved.name}</strong>
           <br />
